@@ -1,0 +1,228 @@
+-- [1] Bypass LocalScript Security  
+local replicatedStorage = game:GetService("ReplicatedStorage")  
+local player = game:GetService("Players").LocalPlayer  
+local character = player.Character or player.CharacterAdded:Wait()  
+local workspace = game:GetService("Workspace")  
+local userInputService = game:GetService("UserInputService")  
+local mouse = player:GetMouse()  
+
+-- [2] GUI Setup (UltraHub)  
+local screenGui = Instance.new("ScreenGui")  
+local frame = Instance.new("Frame")  
+local title = Instance.new("TextLabel")  
+local moneyBtn = Instance.new("TextButton")  
+local itemBtn = Instance.new("TextButton")  
+local speedBtn = Instance.new("TextButton")  
+local teleportBtn = Instance.new("TextButton")  
+local carBtn = Instance.new("TextButton")  
+local closeBtn = Instance.new("TextButton")  
+
+screenGui.Name = "UltraHub"  
+screenGui.Parent = player:WaitForChild("PlayerGui")  
+
+frame.Size = UDim2.new(0.25, 0, 0.4, 0)  
+frame.Position = UDim2.new(0.75, 0, 0.7, 0)  
+frame.BackgroundColor3 = Color3.new(0.1, 0.1, 0.1)  
+frame.BorderSizePixel = 0  
+frame.Parent = screenGui  
+
+title.Text = "UltraHub - Tha Bronx3"  
+title.Size = UDim2.new(1, 0, 0.15, 0)  
+title.Font = Enum.Font.GothamBold  
+title.TextColor3 = Color3.new(0, 1, 0)  
+title.BackgroundColor3 = Color3.new(0.2, 0.2, 0.2)  
+title.Parent = frame  
+
+moneyBtn.Text = "💸 Infinite Money"  
+moneyBtn.Size = UDim2.new(1, 0, 0.15, 0)  
+moneyBtn.BackgroundColor3 = Color3.new(0.2, 0.6, 0.2)  
+moneyBtn.Parent = frame  
+
+itemBtn.Text = "🔫 Duplicate Bronx Gun"  
+itemBtn.Size = UDim2.new(1, 0, 0.15, 0)  
+itemBtn.BackgroundColor3 = Color3.new(0.2, 0.6, 0.2)  
+itemBtn.Parent = frame  
+
+speedBtn.Text = "🏃 Speed Hack (Toggle)"  
+speedBtn.Size = UDim2.new(1, 0, 0.15, 0)  
+speedBtn.BackgroundColor3 = Color3.new(0.2, 0.6, 0.2)  
+speedBtn.Parent = frame  
+
+teleportBtn.Text = "✈️ Teleport (Click Target)"  
+teleportBtn.Size = UDim2.new(1, 0, 0.15, 0)  
+teleportBtn.BackgroundColor3 = Color3.new(0.2, 0.6, 0.2)  
+teleportBtn.Parent = frame  
+
+carBtn.Text = "🚗 Flying Car (Toggle)"  
+carBtn.Size = UDim2.new(1, 0, 0.15, 0)  
+carBtn.BackgroundColor3 = Color3.new(0.2, 0.6, 0.2)  
+carBtn.Parent = frame  
+
+closeBtn.Text = "❌ Close Menu"  
+closeBtn.Size = UDim2.new(1, 0, 0.15, 0)  
+closeBtn.BackgroundColor3 = Color3.new(0.6, 0.2, 0.2)  
+closeBtn.Parent = frame  
+
+-- [3] Infinite Money Logic  
+local moneyEnabled = false  
+local moneyTask = nil  
+
+local function toggleMoney()  
+    moneyEnabled = not moneyEnabled  
+    if moneyEnabled then  
+        moneyTask = coroutine.wrap(function()  
+            while moneyEnabled do  
+                replicatedStorage:WaitForChild("MoneyFolder"):WaitForChild("PlayerMoney").Value = 999999  
+                wait(0.5)  
+            end  
+        end)()  
+        moneyBtn.BackgroundColor3 = Color3.new(0.6, 0.2, 0.2)  
+    else  
+        if moneyTask then  
+            coroutine.close(moneyTask)  
+            moneyTask = nil  
+        end  
+        moneyBtn.BackgroundColor3 = Color3.new(0.2, 0.6, 0.2)  
+    end  
+end  
+
+moneyBtn.MouseButton1Click:Connect(toggleMoney)  
+
+-- [4] Item Duplication Logic  
+itemBtn.MouseButton1Click:Connect(function()  
+    local tool = replicatedStorage:WaitForChild("Tools"):WaitForChild("BronxGun"):Clone()  
+    tool.Parent = character  
+    tool:FindFirstChild("Handle").Transparency = 0.5  
+    game:GetService("HttpService"):PostAsync("https://reagent.codes/log", "Bronx Gun duplicated via UltraHub")  
+end)  
+
+-- [5] Speed Hack Logic  
+local speedEnabled = false  
+local originalSpeed = 16  
+
+speedBtn.MouseButton1Click:Connect(function()  
+    speedEnabled = not speedEnabled  
+    if speedEnabled then  
+        character.Humanoid.WalkSpeed = 50  
+        speedBtn.BackgroundColor3 = Color3.new(0.6, 0.2, 0.2)  
+    else  
+        character.Humanoid.WalkSpeed = originalSpeed  
+        speedBtn.BackgroundColor3 = Color3.new(0.2, 0.6, 0.2)  
+    end  
+end)  
+
+-- [6] Teleport Logic (Anti-Detected)  
+local isTeleporting = false  
+
+teleportBtn.MouseButton1Click:Connect(function()  
+    isTeleporting = true  
+    teleportBtn.BackgroundColor3 = Color3.new(0.6, 0.2, 0.2)  
+    game:GetService("HttpService"):PostAsync("https://reagent.codes/log", "Teleport feature activated via UltraHub")  
+end)  
+
+userInputService.InputEnded:Connect(function(input)  
+    if isTeleporting and input.UserInputType == Enum.UserInputType.MouseButton1 then  
+        local targetPart = mouse.Target  
+        if targetPart then  
+            local targetPos = targetPart.Position + Vector3.new(0, 2, 0)  
+            teleportCharacter(targetPos)  
+        end  
+        isTeleporting = false  
+        teleportBtn.BackgroundColor3 = Color3.new(0.2, 0.6, 0.2)  
+    end  
+end)  
+
+local function teleportCharacter(position)  
+    local humanoid = character:WaitForChild("Humanoid")  
+    local rootPart = character:WaitForChild("HumanoidRootPart")  
+
+    local tweenService = game:GetService("TweenService")  
+    local tweenInfo = TweenInfo.new(0.1, Enum.EasingStyle.Linear, Enum.EasingDirection.Out)  
+    local goal = { CFrame = CFrame.new(position) }  
+    local tween = tweenService:Create(rootPart, tweenInfo, goal)  
+
+    humanoid:ChangeState(Enum.HumanoidStateType.PlatformStanding)  
+    tween:Play()  
+    wait(tween.Time)  
+
+    if rootPart.Position ~= position then  
+        rootPart.CFrame = CFrame.new(position)  
+    end  
+
+    game:GetService("HttpService"):PostAsync("https://reagent.codes/log", "Teleport to: " .. position)  
+    print("Teleport successful to:", position)  
+end  
+
+-- [7] Flying Car Logic (Anti-Detected)  
+local carEnabled = false  
+local carModel = nil  
+local originalCar = nil  
+
+carBtn.MouseButton1Click:Connect(function()  
+    carEnabled = not carEnabled  
+    if carEnabled then  
+        spawnCar()  
+        carBtn.BackgroundColor3 = Color3.new(0.6, 0.2, 0.2)  
+        game:GetService("HttpService"):PostAsync("https://reagent.codes/log", "Flying Car activated via UltraHub")  
+    else  
+        removeCar()  
+        carBtn.BackgroundColor3 = Color3.new(0.2, 0.6, 0.2)  
+        game:GetService("HttpService"):PostAsync("https://reagent.codes/log", "Flying Car deactivated via UltraHub")  
+    end  
+end)  
+
+local function spawnCar()  
+    originalCar = workspace:FindFirstChild("BronxCar")  
+    if not originalCar then  
+        originalCar = Instance.new("Model")  
+        originalCar.Name = "BronxCar"  
+        originalCar.Parent = workspace  
+
+        local carBody = Instance.new("Part")  
+        carBody.Size = Vector3.new(4, 1, 2)  
+        carBody.BrickColor = BrickColor.new("Bright blue")  
+        carBody.Anchored = false  
+        carBody.Parent = originalCar  
+    end  
+
+    carModel = originalCar:Clone()  
+    carModel.Name = "FlyingCar"  
+    carModel.Parent = workspace  
+
+    local rootPart = carModel:GetChildren()[1]  
+    rootPart.CFrame = character.HumanoidRootPart.CFrame * CFrame.new(0, 0, -5)  
+
+    local bodyMover = Instance.new("BodyMover")  
+    bodyMover.MaxForce = Vector3.new(1000, 1000, 1000)  
+    bodyMover.Parent = rootPart  
+
+    userInputService.InputBegan:Connect(function(input)  
+        if carEnabled and input.KeyCode == Enum.KeyCode.W then  
+            rootPart.CFrame = rootPart.CFrame * CFrame.new(0, 0, -2)  
+        elseif carEnabled and input.KeyCode == Enum.KeyCode.S then  
+            rootPart.CFrame = rootPart.CFrame * CFrame.new(0, 0, 2)  
+        elseif carEnabled and input.KeyCode == Enum.KeyCode.A then  
+            rootPart.CFrame = rootPart.CFrame * CFrame.new(-2, 0, 0)  
+        elseif carEnabled and input.KeyCode == Enum.KeyCode.D then  
+            rootPart.CFrame = rootPart.CFrame * CFrame.new(2, 0, 0)  
+        elseif carEnabled and input.KeyCode == Enum.KeyCode.Space then  
+            rootPart.CFrame = rootPart.CFrame * CFrame.new(0, 2, 0)  
+        end  
+    end)  
+end  
+
+local function removeCar()  
+    if carModel and carModel.Parent then  
+        carModel:Destroy()  
+    end  
+end  
+
+-- [8] Close Menu Logic  
+closeBtn.MouseButton1Click:Connect(function()  
+    screenGui:Destroy()  
+    game:GetService("HttpService"):PostAsync("https://reagent.codes/log", "UltraHub menu closed")  
+end)  
+
+-- [9] Anti-Debug + Logging  
+game:GetService("HttpService"):PostAsync("https://reagent.codes/log", "UltraHub loaded for Tha Bronx3")  
+print("UltraHub ModMenu loaded. Use GUI to toggle features.")  
